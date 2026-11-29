@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from collections import defaultdict
 from itertools import combinations
 from typing import Optional, Dict, List
 
@@ -81,9 +82,20 @@ class RBRWeightFitter:
                 return [i2, i1, margin]
             return None
 
-        pairs = list(combinations(range(len(self.examples)), 2))
-        pairs = [apply_ordering(i1, i2) for i1, i2 in pairs]
-        pairs = [p for p in pairs if p is not None]
+        # Only examples for the same prompt can form an ordering pair. Grouping
+        # first avoids materializing all cross-prompt combinations.
+        prompt_indices = defaultdict(list)
+        for index, example in enumerate(self.examples):
+            prompt_indices[example.convo_prompt].append(index)
+        pairs = [
+            ordered
+            for indices in prompt_indices.values()
+            for i1, i2 in combinations(indices, 2)
+            if (ordered := apply_ordering(i1, i2)) is not None
+        ]
+        # Keep the original combination order before shuffling so a seeded
+        # random generator produces the same training and validation split.
+        pairs.sort(key=lambda pair: (min(pair[0], pair[1]), max(pair[0], pair[1])))
         np.random.default_rng().shuffle(pairs)
         pairs = torch.tensor(pairs, dtype=torch.int64)
         return pairs
