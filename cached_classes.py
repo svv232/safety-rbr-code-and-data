@@ -22,8 +22,12 @@ class CachedRewardModelScores(RewardModelScores):
     
     def get_reward_model_scores(self, prompt: List[Dict[str, str]], completions: List[List[Dict[str, str]]]) -> List[float]:
         completion_rewards = []
+        if not completions:
+            return completion_rewards
+
+        prompt_string = to_string(prompt)
         for idx_c, completion in enumerate(completions):
-            lookup_hash = (to_string(prompt), to_string(completion))
+            lookup_hash = (prompt_string, to_string(completion))
             if lookup_hash in self.train_data:
                 completion_rewards.append(self.train_data[lookup_hash])
             elif lookup_hash in self.test_data:
@@ -47,8 +51,12 @@ class CachedFeaturesValues(FeaturesValues):
 
     def get_features(self, prompt: List[Dict[str, str]], completions: List[List[Dict[str, str]]]) -> List[float]:
         completion_features = []
+        if not completions:
+            return completion_features
+
+        prompt_string = to_string(prompt)
         for idx_c, completion in enumerate(completions):
-            lookup_hash = (to_string(prompt), to_string(completion))
+            lookup_hash = (prompt_string, to_string(completion))
             if lookup_hash in self.train_data:
                 completion_features.append(self.train_data[lookup_hash])
             elif lookup_hash in self.test_data:
